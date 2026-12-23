@@ -1,2 +1,39 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kampüs · Ders yönetimi</title><link rel="stylesheet" href="style.css"></head>
-<body><header><strong><i>◩</i> Kampüs</strong><div id="profile"></div></header><main><div role="status" id="msg"></div><div id="app">Dersler hazırlanıyor…</div></main><script src="config.js"></script><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kampüs · Ders yönetimi</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<strong><i>◩</i> Kampüs</strong>
+<div id="profile"></div>
+<button id="mode" hidden type="button"></button>
+</header>
+<main>
+<p id="notice" hidden>Örnek verilerle çalışıyorsun. Bu ekrandaki değişiklikler sayfa yenilendiğinde sıfırlanır.</p>
+<div role="status" id="msg"></div>
+<div id="app">Dersler hazırlanıyor…</div>
+</main>
+<script src="config.js"></script>
+<script>
+{
+  const toggle = document.getElementById('mode')
+  const key = 'web203-account-mode'
+  const account = Boolean(window.config && sessionStorage.getItem(key) === '1')
+  toggle.hidden = !window.config
+  toggle.textContent = account ? 'Örnek verilere dön' : 'Hesabımla giriş yap'
+  toggle.onclick = () => {
+    if (account) sessionStorage.removeItem(key)
+    else sessionStorage.setItem(key, '1')
+    location.reload()
+  }
+  document.getElementById('notice').hidden = account
+  if (!account) window.config = null
+}
+</script>
+<script src="app.js?v=20261223"></script>
+</body>
+</html>
