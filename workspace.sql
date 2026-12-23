@@ -16,6 +16,7 @@ create table if not exists web203.kampus_quiz_anahtar(
  quiz uuid primary key references public.kampus_yayinlar(id) on delete cascade,
  answers int[] not null
 );
+alter table web203.kampus_quiz_anahtar enable row level security;
 revoke all on web203.kampus_quiz_anahtar from public,anon,authenticated;
 create table if not exists public.kampus_quiz_sonuclari(
  quiz uuid references public.kampus_yayinlar(id) on delete cascade,
@@ -132,3 +133,4 @@ create policy kampus_materyal_temizle on storage.objects for delete to authentic
 );
 notify pgrst, 'reload schema';
 commit;
+

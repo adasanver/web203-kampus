@@ -23,3 +23,5 @@ Ana sayfa örnek eğitim ortamını açar. Öğrenci, öğretmen ve yönetici d�
 Ortak hesaplarla çalışma için Supabase SQL Editor'da sırasıyla schema.sql ve workspace.sql dosyalarını çalıştırın. İkinci dosya haftalık materyalleri, duyuruları, sohbeti, toplantıları, katılımı ve quiz puanlarını ekler. Gerçek dersler için öğretmen toplantı sağlayıcısından aldığı HTTPS bağlantısını ders odasına ekler. Platform kendiliğinden görüntülü toplantı oluşturmaz. Dosyalar özel depoda saklanır ve öğrenci yetkileri ders kaydına göre kontrol edilir. Örnek veriler gerçek hesaplara aktarılmaz.
 
 Önizleme testi: node test.mjs. Hesapla giriş, rol politikaları ve ortak depolama canlı Supabase'de ayrıca test edilmelidir.
+
+Canlı projede örnek dersleri de göstermek için schema.sql ve workspace.sql sonrasında ders_ornekleri.sql dosyasını çalıştırabilirsiniz. Örnek öğretmen ve öğrenci kayıtlarına parola verilmez. Yönetici gerçek öğretmen hesapları açıldıktan sonra derslerin öğretmenlerini değiştirebilir; gerçek öğrenciler katalogdan derslere kaydolabilir. Örnek ders, kullanıcı ve quiz kayıtları mevcut kayıtları silmeden eklenir.
