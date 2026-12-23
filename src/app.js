@@ -109,7 +109,7 @@ async function change(i,values,where){
 }
 async function upload(path,file){
  if(!file?.size||file.type!=='application/pdf'||file.size>10485760)throw Error('En fazla 10 MB boyutunda bir PDF seçin.')
- if(demo){if(files.has(path))throw Error('Dosya zaten var.');files.set(path,file)}
+ if(demo){await W.saveFile('submission/'+path,file);files.set(path,file)}
  else unwrap(await db.storage.from('web203').upload(path,file))
 }
 async function act(a,id,v={}){
@@ -149,8 +149,8 @@ async function act(a,id,v={}){
  const path=subs.find(t=>t.id===id).dosya
  if(a==='retry')await upload(path,v.file)
  else{
- const blob=demo?files.get(path):unwrap(await db.storage.from('web203').download(path))
- const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='teslim.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);return
+ const blob=demo?(files.get(path)||await W.getFile('submission/'+path)):unwrap(await db.storage.from('web203').download(path))
+ if(!blob)throw Error('Dosya bulunamadı.');const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='teslim.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);return
  }
  }
  await refresh()

@@ -9,7 +9,7 @@ const W = (() => {
  [['HTML temelleri','HTML sayfa içeriğinin anlamsal yapısını tanımlar.'],['CSS ile stil','CSS görünümü, yerleşimi ve boşlukları yönetir.'],['Flexbox ve Grid','Flexbox tek boyutlu, Grid iki boyutlu yerleşim sağlar.'],['JavaScript temelleri','Değişkenler, koşullar ve fonksiyonlar davranışı tanımlar.'],['DOM ve olaylar','Olay dinleyicileri kullanıcı etkileşimine yanıt verir.'],['Formlar','Form doğrulaması geçersiz girişleri tespit eder.'],['JSON ve API','JSON istemci ile sunucu arasında veri taşır.'],['Ara sınav tekrar','HTML, CSS ve JavaScript ile küçük bir sayfa oluşturun.'],['Asenkron JavaScript','async/await ile asenkron işlemler okunabilir biçimde yazılır.'],['Supabase ve SQL','İstemci API ile yetkilendirilmiş veritabanı verisini kullanır.'],['Kimlik doğrulama','Oturum kimliği ve rol erişim kontrollerinde kullanılır.'],['Dosya yükleme','Dosya türü, boyut ve erişim yetkisi denetlenir.'],['Test ve hata ayıklama','Beklenen ve gerçek sonuçları karşılaştırarak hatayı bulun.'],['Final projesi','Çalışan web uygulamasını test edip yayınlayın.']]
  ]
  const catalog=topics.map((items,i)=>items.map(([title,summary],n)=>({title,summary,week:n+1})))
- const lesson=(d,w)=>catalog[Number(d.slice(1))]?.[w-1]||{title:'Haftalık ders içeriği',summary:'Öğretmen bu haftanın içeriğini ekleyebilir.'}
+ const lesson=(d,w)=>{const n=d.startsWith('20400000-0000-4000-8000-0000000000')?Number(d.slice(-2))-10:Number(d.slice(1));const r=state?.records.find(r=>r.course===d&&r.week===w&&r.type==='material');return catalog[n]?.[w-1]||{title:r?.title||'Haftalık ders içeriği',summary:r?.body||'Öğretmen bu haftanın içeriğini ekleyebilir.'}}
  const initial=()=>{
   const records=[], answers={}
   for(let i=0;i<3;i++){
@@ -35,7 +35,7 @@ const W = (() => {
  const showName=u=>demo&&u?.id==='s'?esc([localProfile().ad,localProfile().soyad].filter(Boolean).join(' ')):full(u)
  const display=id=>showName(users.find(u=>u.id===id))
  const initCore=()=>{if(demo){const old=get(demoDataKey,null);if(Array.isArray(old)&&old.length===5&&old[0].some(u=>u.id==='s'))for(let i=0;i<5;i++)data[i]=old[i]}}
- function saveCore(){if(demo)put(demoDataKey,data)}
+ function saveCore(){if(demo){const p=localProfile(),u=data[0].find(u=>u.id==='s');u.ad=p.ad;u.soyad=p.soyad;for(const t of data[4].filter(t=>t.ogrenci==='s'))t.teslim_eden=[p.ad,p.soyad].filter(Boolean).join(' ');put(demoDataKey,data)}}
  const save=()=>{if(!put(storageKey,state)&&typeof localStorage!=='undefined')throw Error('Tarayıcı depolama alanı dolu.')}
  const load=async()=>{
   error=''
@@ -115,6 +115,15 @@ const W = (() => {
   const link=safeLink(m.payload.url), a=state.attendance.find(a=>a.meeting===m.id&&a.student===uid&&!a.exited)
   return '<article class="live-room">'+h(m.title,d.ad+' · '+date(m.payload.start))+'<div class="videopanel"><div class="large-avatar">'+esc(display(d.ogretmen).slice(0,1))+'</div><h3>'+display(d.ogretmen)+'</h3><p>'+(link?'Toplantıya bağlantı üzerinden katılabilirsin.':'Sınıf odası açık. Görüntülü toplantı bağlantısı eklenmemiş.')+'</p>'+(link?'<a class="primary linkbutton" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">Görüntülü toplantıyı aç</a>':'')+'</div><div class="row"><span>'+(a?'Katılım başlangıcı · '+date(a.entered):'Ders odası')+'</span>'+B('leave','Odadan ayrıl','','danger')+'</div>'+posts(d,'message')+'</article>'
  }
+ function assignments(d){
+ const teach=own(d), student=me.rol==='ogrenci'
+ return '<article>'+h('Ders ödevleri','Ödevleri sınıf içinde incele ve teslim et.')+(tasks.filter(o=>o.ders===d.id).map(o=>{
+ const rr=subs.filter(t=>t.odev===o.id), my=rr.find(t=>t.ogrenci===uid)
+ return '<div class="meeting"><h3>'+esc(o.baslik)+'</h3><p>'+esc(o.aciklama)+'</p><small>Son teslim · '+date(o.son)+'</small>'+
+ (student?(my?'<p class="pill">Teslim edildi · '+(my.puan==null?'Puan bekleniyor':my.puan+' / 100')+'</p>':F('roomsubmit',o.id,area('metin','Metin veya bağlantı')+field('file','PDF ekle (isteğe bağlı)','file'),'Teslim et')):
+ rr.map(t=>'<div class="reading"><strong>'+esc(t.teslim_eden)+'</strong><p>'+esc(t.metin)+'</p>'+(t.dosya?btn('pdf','Teslim dosyasını indir',t.id,'compact'):'')+(teach?F('roomgrade',t.id,field('puan','Puan','number',t.puan),'Puanı kaydet'):'<b>'+esc(t.puan??'Puan bekleniyor')+'</b>')+'</div>').join(''))+'</div>'
+ }).join('')||empty('Bu derste henüz ödev yok.'))+(teach?fold('＋ Ödev oluştur',F('roomtask',d.id,field('baslik','Ödev başlığı')+area('aciklama','Açıklama')+field('son','Son teslim','datetime-local'),'Ödevi yayımla')):'')+'</article>'
+ }
  function room(){
   const d=courses.find(d=>d.id===courseId)
   if(!access(d)){tab='Dersler';return dashboard()}
@@ -125,8 +134,9 @@ const W = (() => {
   if(pane==='Haftalar')body=weeks(d)
   if(pane==='Sohbet')body=posts(d,'message')
   if(pane==='Canlı dersler')body=meetings(d)
+  if(pane==='Ödevler')body=assignments(d)
   if(pane==='Üyeler')body='<article>'+h('Sınıf üyeleri')+item('★',display(d.ogretmen),'Öğretmen')+regs.filter(r=>r.ders===d.id).map(r=>item('•',display(r.ogrenci),'Öğrenci')).join('')+'</article>'
-  return '<div class="classhead"><div class="bandicon course-'+ci(d)+'">'+badges[ci(d)]+'</div><div><small>DERS ALANI</small><h1>'+esc(d.ad)+'</h1><p>'+display(d.ogretmen)+'</p></div></div><div class="classnav">'+['Akış','Haftalar','Sohbet','Canlı dersler','Üyeler'].map(t=>B('pane',t,t,t===pane?'selected':'')).join('')+'</div>'+body
+  return '<div class="classhead"><div class="bandicon course-'+ci(d)+'">'+badges[ci(d)]+'</div><div><small>DERS ALANI</small><h1>'+esc(d.ad)+'</h1><p>'+display(d.ogretmen)+'</p></div></div><div class="classnav">'+['Akış','Haftalar','Sohbet','Ödevler','Canlı dersler','Üyeler'].map(t=>B('pane',t,t,t===pane?'selected':'')).join('')+'</div>'+body
  }
  function summaryView(type){
   if(type==='Takvim')return '<article>'+h('Ders takvimi','Planlanan oturumlar')+(upcoming().map(({d,m})=>item('◷',m.title,d.ad+' · '+date(m.payload.start),B('meeting','Ders odası',m.id,'compact'))).join('')||empty('Henüz toplantı yok.'))+'</article>'
@@ -160,6 +170,7 @@ const W = (() => {
   const dbi=await fileDB()
   try{return await new Promise((resolve,reject)=>{const tx=dbi.transaction('files',mode==='put'?'readwrite':'readonly'),store=tx.objectStore('files'),r=mode==='put'?store.put(blob,path):store.get(path);tx.oncomplete=()=>resolve(r.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}finally{dbi.close()}
  }
+ const saveFile=(path,blob)=>fileOp('put',path,blob),getFile=path=>fileOp('get',path)
  const findRec=x=>state.records.find(r=>r.id===x)
  function requireCourse(x,teacher=false){const d=courses.find(d=>d.id===x);if(!access(d)||teacher&&!own(d))throw Error('Bu işlem için yetkin yok.');return d}
  const reset=()=>{openedQuiz=null;openedMaterial=null;profileOpen=false}
@@ -175,7 +186,9 @@ const W = (() => {
   if(a==='pane'){pane=x;reset()}
   if(a==='week'){week=Number(x);reset()}
   if(a==='profile-open')profileOpen=!profileOpen
-  if(a==='profile'){if(!demo||uid!=='s')throw Error('Profil düzenlenemiyor.');put('kampus-local-profile-v1',{ad:v.ad.trim(),soyad:v.soyad.trim(),program:v.program.trim(),sinif:v.sinif.trim()});profileOpen=false}
+  if(a==='refresh'){await refresh();return}
+  if(a==='roomtask'||a==='roomsubmit'||a==='roomgrade'){const old=courseId;requireCourse(old,a!=='roomsubmit');await act(a==='roomtask'?'task':a==='roomsubmit'?'submit':'grade',x,v);courseId=old;tab='Sınıf';pane='Ödevler';await load();render();return}
+  if(a==='profile'){if(!demo||uid!=='s')throw Error('Profil düzenlenemiyor.');put('kampus-local-profile-v1',{ad:v.ad.trim(),soyad:v.soyad.trim(),program:v.program.trim(),sinif:v.sinif.trim()});profileOpen=false;saveCore()}
   if(a==='post'){const [d,t]=x.split('|');requireCourse(d,t==='announcement');if(me.rol==='yonetici')throw Error('Yönetici sohbet gönderemez.');await add({course:d,type:t,title:v.title||'',body:v.body.trim(),week:t==='announcement'?week:0})}
   if(a==='view-material'){const r=findRec(x);requireCourse(r.course);openedMaterial=x}
   if(a==='close-material')openedMaterial=null
@@ -225,5 +238,5 @@ const W = (() => {
   if(a==='leave')await leave()
   await load();render()
  }
- return {load,render,action,initCore,saveCore,leave,reset,showName,access}
+ return {load,render,action,initCore,saveCore,leave,reset,showName,access,saveFile,getFile}
 })()
