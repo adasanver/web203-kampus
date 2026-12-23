@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kampüs · Ders yönetimi</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261223b">
 </head>
 <body>
 <header>
@@ -13,7 +13,7 @@
 <button id="mode" hidden type="button"></button>
 </header>
 <main>
-<p id="notice" hidden>Örnek verilerle çalışıyorsun. Bu ekrandaki değişiklikler sayfa yenilendiğinde sıfırlanır.</p>
+<p id="notice" hidden>Örnek eğitim ortamı · Buradaki işlemler bu tarayıcıda saklanır. Ortak veriler için hesabınla giriş yap.</p>
 <div role="status" id="msg"></div>
 <div id="app">Dersler hazırlanıyor…</div>
 </main>
@@ -34,6 +34,7 @@
   if (!account) window.config = null
 }
 </script>
-<script src="app.js?v=20261223"></script>
+<script src="workspace.js?v=20261223b"></script>
+<script src="app.js?v=20261223b"></script>
 </body>
 </html>

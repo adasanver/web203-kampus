@@ -7,7 +7,7 @@ const day=n=>new Date(Date.now()+n*86400000).toISOString()
 const data=[
  [{id:'s',ad:'Deniz',soyad:'Aydın',rol:'ogrenci'},{id:'t',ad:'Ece',soyad:'Kaya',rol:'ogretmen'},{id:'a',ad:'Can',soyad:'Ak',rol:'yonetici'},{id:'u',ad:'Ali',soyad:'Yılmaz',rol:'ogretmen'}],
  ['Veritabanı Yönetimi','Arayüz Tasarımı','Web Programlama'].map((ad,i)=>({ad,id:'d'+i,ogretmen:i===1?'u':'t',aciklama:['SQL ve ilişkisel veri modelleme','Figma ile etkileşimli prototipler','JavaScript ile web uygulamaları'][i]})),
- ['s0','s2','b0','b1','c0','c2','e1','e2'].map(([ogrenci,i])=>({ogrenci,ders:'d'+i})),
+ ['s0','s1','s2','b0','b1','c0','c2','e1','e2'].map(([ogrenci,i])=>({ogrenci,ders:'d'+i})),
  [{id:'o',ders:'d0',baslik:'Kütüphane veri modeli',aciklama:'Kitap, üye ve ödünç tablolarını içeren bir ER diyagramı hazırla.',son:new Date(Date.now()+432000000).toISOString()}],[]]
 for(const [id,ad,soyad] of [['b','Bora','Demir'],['c','Ceren','Eren'],['e','Elif','Aras']])
  data[0].push({id,ad,soyad,rol:'ogrenci'})
@@ -55,9 +55,10 @@ async function refresh(){
  }}))
  me=users.find(u=>u.id===uid)
  if(!me)throw Error('Profil bulunamadı. Veritabanı kurulumunu kontrol edin.')
- render()
+ W.saveCore();await W.load();render()
 }
-function render(){
+function render(){W.render()}
+function legacyRender(){
  const student=me.rol==='ogrenci',admin=me.rol==='yonetici'
  const enrolled=d=>regs.some(r=>r.ders===d&&r.ogrenci===uid)
  const mine=d=>student?enrolled(d.id):admin||d.ogretmen===uid
@@ -97,6 +98,7 @@ async function change(i,values,where){
  if(values)Object.assign(rows[pos],values)
  else rows.splice(pos,1)
  }else{
+ if(i===4&&rows.some(r=>r.odev===values.odev&&r.ogrenci===values.ogrenci))throw {code:'23505'}
  if(i===2&&rows.some(r=>r.ders===values.ders&&r.ogrenci===values.ogrenci))throw {code:'23505'}
  rows.push({...values,id:crypto.randomUUID(),tarih:new Date().toISOString(),teslim_eden:me.ad+' '+me.soyad})
  }
@@ -113,8 +115,9 @@ async function upload(path,file){
 async function act(a,id,v={}){
  msg.textContent=''
  if(a==='in'||a==='up')return auth(a==='up')
- if(a==='switch'){uid=id;tab='Dersler'}
- if(a==='tab')tab=id
+ if(a.startsWith('w-'))return W.action(a.slice(2),id,v)
+ if(a==='switch'){await W.leave();W.reset();uid=id;tab='Dersler'}
+ if(a==='tab'){await W.leave();tab=id==='Dersler'?'Katalog':id;W.reset()}
  if(a==='signup'){
  const {ad,soyad,email,password}=v
  const result=unwrap(await db.auth.signUp({email,password,options:{data:{ad,soyad}}}))
@@ -164,6 +167,7 @@ async function run(el,v){
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(b)run(b)})
 document.addEventListener('submit',e=>{e.preventDefault();run(e.target,Object.fromEntries(new FormData(e.target)))})
 async function start(){
+ W.initCore()
  if(!demo){
  const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2')
  db=createClient(config.url,config.key)
