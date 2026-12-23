@@ -3,11 +3,29 @@ const roles={ogrenci:'Öğrenci',ogretmen:'Öğretmen',yonetici:'Yönetici'}
 const tables=['kullanicilar','dersler','kayitlar','odevler','teslimler']
 const demo=!window.config, files=new Map()
 let db,uid='s',tab='Dersler',me,users,courses,regs,tasks,subs
+const day=n=>new Date(Date.now()+n*86400000).toISOString()
 const data=[
  [{id:'s',ad:'Deniz',soyad:'Aydın',rol:'ogrenci'},{id:'t',ad:'Ece',soyad:'Kaya',rol:'ogretmen'},{id:'a',ad:'Can',soyad:'Ak',rol:'yonetici'},{id:'u',ad:'Ali',soyad:'Yılmaz',rol:'ogretmen'}],
  ['Veritabanı Yönetimi','Arayüz Tasarımı','Web Programlama'].map((ad,i)=>({ad,id:'d'+i,ogretmen:i===1?'u':'t',aciklama:['SQL ve ilişkisel veri modelleme','Figma ile etkileşimli prototipler','JavaScript ile web uygulamaları'][i]})),
- [{ogrenci:'s',ders:'d0'}],
+ ['s0','s2','b0','b1','c0','c2','e1','e2'].map(([ogrenci,i])=>({ogrenci,ders:'d'+i})),
  [{id:'o',ders:'d0',baslik:'Kütüphane veri modeli',aciklama:'Kitap, üye ve ödünç tablolarını içeren bir ER diyagramı hazırla.',son:new Date(Date.now()+432000000).toISOString()}],[]]
+for(const [id,ad,soyad] of [['b','Bora','Demir'],['c','Ceren','Eren'],['e','Elif','Aras']])
+ data[0].push({id,ad,soyad,rol:'ogrenci'})
+for(const [id,ders,baslik,aciklama,n] of [
+ ['q','d0','SQL ile raporlama','Her dersin öğrenci sayısını hesaplayan bir sorgu yaz.',-3],
+ ['r','d1','Mobil giriş ekranı','Figma’da giriş ekranını ve hata durumunu tasarla.',2],
+ ['v','d1','Renk paleti','Ana renkleri ve kontrast tercihlerini açıkla.',-2],
+ ['w','d2','Form doğrulama','E-posta ve parola alanlarının doğrulamasını yap.',1],
+ ['z','d2','Duyarlı menü','Mobil menüyü klavyeyle kullanılabilir hâle getir.',7]
+])data[3].push({id,ders,baslik,aciklama,son:day(n)})
+for(const [odev,ogrenci,metin,n,puan] of [
+ ['q','s','SELECT d.id, count(k.ogrenci) FROM dersler d LEFT JOIN kayitlar k ON k.ders=d.id GROUP BY d.id;',-4,95],
+ ['w','s','E-posta için type=email, parola için minlength ve required kullandım.',-1,null],
+ ['q','c','SELECT ders, count(*) FROM kayitlar GROUP BY ders;',-2,80],
+ ['o','b','Ödünç tablosunu kitap ve üye tablolarına iki yabancı anahtarla bağladım.',-1,null],
+ ['v','e','Beyaz zemin üzerinde koyu lacivert metin tercih ettim.',-3,90]
+])data[4].push({id:odev+ogrenci,odev,ogrenci,metin,tarih:day(n),puan,teslim_eden:fullName(ogrenci)})
+function fullName(id){const u=data[0].find(u=>u.id===id);return u.ad+' '+u.soyad}
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const full=u=>u?esc(u.ad+' '+u.soyad):'Profil görünmüyor'
 const person=id=>full(users.find(u=>u.id===id))
